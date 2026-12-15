@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/services/payments/**)",
+      "Write(/services/payments/**)",
+      "Edit(**/services/payments/**)",
+      "Write(**/services/payments/**)"
+    ]
+  }
+}

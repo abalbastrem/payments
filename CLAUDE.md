@@ -9,12 +9,13 @@ A learning project: a wallet (top-ups by card through Stripe, transfers between 
 
 ## Hand-written Go
 
-The point of this project is that the user learns Go by writing it. **Claude does not write or edit `.go` files under `services/payments/`, tests included.**
+The point of this project is that the user learns Go by writing it. **Claude does not write or edit anything under `services/payments/`** — Go code, tests, `go.mod`, migrations.
 
+- **Enforced:** `deny` rules for `Edit` and `Write` on `services/payments/**` in [.claude/settings.json](.claude/settings.json). They block the usual path, not the shell: don't work around them with Bash, a script or a subagent.
 - Claude explains, asks questions, proposes designs, and reviews code and PRs.
 - Short illustrative snippets are fine in chat **when the user asks for them**; they are not written to files.
-- If a task would require changing Go code in `services/payments/`, stop and say what change is needed and why; the user writes it.
-- Claude may write infrastructure and tooling: Docker Compose, Toxiproxy config, load-test scripts, the fake Stripe in `tools/fake-stripe/`, and — when we get there — the PHP gateway.
+- If a task would require changing `services/payments/`, stop and say what change is needed and why; the user writes it.
+- Claude may write infrastructure and tooling: Docker Compose, Toxiproxy config, load-test scripts, the fake Stripe in `tools/fake-stripe/` (even if it's written in Go), and — when we get there — the PHP gateway.
 
 When explaining, never assume systems jargon: define terms in plain words, with an analogy, and link to the relevant chapter in `docs/learning/`.
 
@@ -35,15 +36,18 @@ When explaining, never assume systems jargon: define terms in plain words, with 
 | `loadtest/` | Load-test scripts. |
 | `docs/` | PRD, engineering notes, learning material, ADRs. |
 
-None of these exist yet except `docs/`.
+None of these exist yet except `docs/`. `tools/fake-stripe/` and `loadtest/` are proposed as metaproject code (see TBD); until the user decides, treat them as undecided.
 
 ## Testing
 
-- **Public interface:** the HTTP API of `services/payments`, with real Postgres and the real gateway; Stripe is always a double (fake or test mode).
-- Every test title starts with the scenario ID it proves (`SC-n · …`).
+- **Public interface:** the HTTP API of `services/payments`, with real Postgres and the real gateway; Stripe is always a double (fake or test mode). Until the gateway exists, how gateway-dependent scenarios are tested is TBD.
+- **Levels:** there is no UI (see PRD), so no component tests and no E2E tests. Unit tests only for the global exceptions (logic with too many combinations, or accepted technical decisions such as retry policy).
+- Every test title starts with the scenario ID it proves (`SC-n · …`). Where scenarios live depends on the spec tooling (TBD).
 - No new scenario without the user's approval (see the global rules).
 
 ## Architecture decisions
+
+All `proposed` until the user reviews the PRD.
 
 - [ADR 0001](docs/adr/0001-service-split.md) — Go owns payments and the ledger; PHP is a thin Stripe gateway.
 - [ADR 0002](docs/adr/0002-stripe-test-doubles.md) — Own fake Stripe + Toxiproxy + Stripe test mode.
