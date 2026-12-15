@@ -18,7 +18,7 @@ The product is deliberately small: its real purpose is to be a realistic stage f
 |---|---|
 | F1 | A wallet holder can create a wallet and see its balance and its history of movements. |
 | F2 | A wallet holder can top up their wallet with a card, charged through Stripe. |
-| F3 | A wallet holder can transfer money to another wallet. A balance can never go below zero. |
+| F3 | A wallet holder can transfer money to another wallet. A wallet balance can never go below zero. |
 | F4 | Repeating a request (for example, after a network error) never moves money twice. |
 | F5 | Every top-up ends in a definite outcome — confirmed or failed — even when Stripe does not answer in time. |
 

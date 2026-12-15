@@ -55,8 +55,8 @@ sequenceDiagram
     participant P as payments
     participant DB as Postgres
     participant G as gateway
-    P->>DB: INSERT top-up (PROCESSING)
-    Note over P: crash here → DB says PROCESSING,<br/>gateway never heard of it
+    P->>DB: INSERT top-up (PENDING)
+    Note over P: crash here → DB says PENDING,<br/>gateway never heard of it
     P->>G: charge card
     Note over P: or crash here → card charged,<br/>DB never updated
 ```

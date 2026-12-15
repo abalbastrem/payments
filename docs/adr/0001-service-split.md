@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-16
 ---
 
@@ -7,7 +7,7 @@ date: 2026-12-16
 
 ## Context and Problem Statement
 
-The system has two services: a legacy PHP Symfony service that already integrates Stripe, and a new Go service. We need to decide which one owns which responsibility — in particular, where the money (balances, ledger) lives and which service is the entry point for clients.
+The system has two services: a PHP Symfony service that plays the role of a legacy system integrating Stripe, and a new Go service. Neither exists yet: we will write the PHP one as a *simulated* legacy service, so that the Go service has a realistic older neighbour to depend on. We need to decide which one owns which responsibility — in particular, where the money (balances, ledger) lives and which service is the entry point for clients.
 
 The project's goal is learning systems engineering in Go, so the Go service should face the hard problems: concurrency, failures of dependencies, idempotency, load.
 
@@ -15,7 +15,7 @@ The project's goal is learning systems engineering in Go, so the Go service shou
 
 - Money must have a single source of truth (no balance kept consistent across two services).
 - The Go service should be where resilience, concurrency and load concerns live.
-- Realism: a common real-world pattern is a new service progressively replacing a legacy one (the *strangler fig* pattern).
+- Realism: a common real-world pattern is a new service progressively replacing a legacy one (the *strangler fig* pattern). Here it's a simulation of that situation, not a real migration.
 
 ## Considered Options
 
@@ -28,7 +28,7 @@ The project's goal is learning systems engineering in Go, so the Go service shou
 Chosen option: **1**.
 
 - `payments` (Go) is the only public entry point. It owns idempotency, the top-up state machine and the double-entry ledger in Postgres. Wallets are ledger accounts, not a separate concept.
-- `gateway` (PHP) is the only holder of Stripe credentials. It translates calls to Stripe and receives Stripe webhooks, forwarding results to `payments`.
+- `gateway` (PHP) is the only holder of Stripe credentials. It translates calls to Stripe and receives Stripe webhooks, verifying them and forwarding them to `payments`. It stores nothing.
 
 ### Consequences
 
@@ -37,7 +37,11 @@ Chosen option: **1**.
 - Good: Stripe secrets are confined to one service.
 - Bad: every top-up crosses two network hops, so it can end in an unknown state; we must model and reconcile it (see [engineering.md §2](../engineering.md#2-what-is-the-lifecycle-of-a-top-up)).
 
-## Pros and Cons of the Other Options
+## Pros and Cons of the Options
+
+### 1. (chosen)
+
+See *Consequences* above.
 
 ### 2. Go = ledger; PHP = wallet + Stripe
 

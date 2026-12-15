@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-16
 ---
 
@@ -31,7 +31,11 @@ Chosen option: **1**.
 - Bad: CI must detect which service changed to avoid building and testing everything (path filters).
 - Bad: two toolchains (Go, PHP/Composer) in one repository.
 
-## Pros and Cons of the Other Options
+## Pros and Cons of the Options
+
+### 1. (chosen)
+
+See *Consequences* above.
 
 ### 2. Polyrepo
 

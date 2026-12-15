@@ -21,22 +21,23 @@ flowchart LR
         fake["fake-stripe<br/>(load & chaos tests)"]
     end
     stripe["Stripe<br/>(test mode)"]
+    cli["Stripe CLI<br/>(stripe listen)"]
     tp1{{Toxiproxy}}
     tp2{{Toxiproxy}}
     tp3{{Toxiproxy}}
+    tp4{{Toxiproxy}}
 
     client -->|HTTP| payments
     payments -->|SQL| tp1 --> db
     payments -->|HTTP| tp2 --> gateway
-    gateway -->|HTTP| tp3
-    tp3 -->|happy path| stripe
-    tp3 -->|load & chaos| fake
-    stripe -.->|webhooks| gateway
+    gateway -->|"HTTP (happy path)"| tp3 --> stripe
+    gateway -->|"HTTP (load & chaos)"| tp4 --> fake
+    stripe -.->|webhooks| cli -.-> gateway
     fake -.->|webhooks| gateway
-    gateway -.->|top-up result| payments
+    gateway -.->|webhook events| payments
 ```
 
-Toxiproxy sits on every hop so we can inject network faults (latency, dropped connections) anywhere; the fake Stripe injects *meaningful* faults (card declined, rate limited, delayed webhook). See [ADR 0002](docs/adr/0002-stripe-test-doubles.md).
+Toxiproxy sits on every **synchronous** hop between our services and their dependencies, so we can inject network faults (latency, dropped connections) there; each proxy has exactly one upstream, so real and fake Stripe get one each, and the gateway is configured to use one or the other. The fake Stripe injects *meaningful* faults (card declined, rate limited, delayed or duplicated webhook). Real Stripe webhooks can't reach a laptop directly: the Stripe CLI (`stripe listen`) forwards them. See [ADR 0002](docs/adr/0002-stripe-test-doubles.md).
 
 | Service | Language | Responsibility |
 |---|---|---|

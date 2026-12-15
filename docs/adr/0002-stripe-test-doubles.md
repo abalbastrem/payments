@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-16
 ---
 
@@ -29,8 +29,10 @@ Chosen option: **1**. The three tools work at different levels and complement ea
 | Tool | Level | Examples |
 |---|---|---|
 | fake Stripe (`tools/fake-stripe/`) | Semantic (HTTP meaning) | card declined, 429, 500, hang forever, success with webhook delayed or duplicated, idempotent replay |
-| Toxiproxy | Network (TCP) | added latency, connection reset mid-response, bandwidth limit, timeouts — on payments→Postgres, payments→gateway and gateway→Stripe |
-| Stripe test mode | Real API | happy path and real webhook signatures |
+| Toxiproxy | Network (TCP) | added latency, connection reset mid-response, bandwidth limit, timeouts — on payments→Postgres, payments→gateway and gateway→Stripe (one proxy per upstream: one for real Stripe, one for the fake) |
+| Stripe test mode | Real API | happy path and real webhooks |
+
+Real Stripe can't reach a laptop to deliver webhooks. In local development the Stripe CLI (`stripe listen --forward-to …`) receives them and forwards them to the gateway; it signs them with its own secret, which the gateway must use in that mode.
 
 ### Consequences
 
@@ -39,7 +41,11 @@ Chosen option: **1**. The three tools work at different levels and complement ea
 - Bad: the fake can drift from the real Stripe behaviour; the test-mode happy path is the check against that.
 - Bad: one more component to write and maintain.
 
-## Pros and Cons of the Other Options
+## Pros and Cons of the Options
+
+### 1. (chosen)
+
+See *Consequences* above.
 
 ### 2. Stripe test mode only
 

@@ -13,7 +13,7 @@ In a single program, a function call either returns or throws. Across a network,
 - **A timeout is not a failure.** It means *"I stopped waiting"*, not *"it didn't happen"*. The other side may have finished the work after you left. Treating a timeout as "failed, try again" is how people get charged twice.
 - Choose the value from measurements (a bit above the dependency's p99), not from a guess.
 
-**In this project.** If the call to Stripe times out, the card may or may not have been charged. The top-up goes to `UNKNOWN`, and we find the truth through a webhook or by asking Stripe (reconciliation). See [engineering.md §2](../engineering.md#2-what-is-the-lifecycle-of-a-top-up). Experiments E1 and E8.
+**In this project.** If the call to Stripe times out, the card may or may not have been charged. The top-up goes to `UNKNOWN`, and we find the truth through a webhook or through reconciliation. Careful: "Stripe has no record of it" doesn't mean it failed — the original request may still arrive. Safe reconciliation replays the same call with the same idempotency key, so Stripe either does it once or returns what it already did. See [engineering.md §2](../engineering.md#2-what-is-the-lifecycle-of-a-top-up). Experiments E1 and E8.
 
 **Interview question.** *"A payment request to the provider timed out. What do you do?"*
 
@@ -25,7 +25,9 @@ In a single program, a function call either returns or throws. Across a network,
 
 **Why it matters.** Without deadlines, the caller gives up after 2 s but the downstream keeps working for 10 s on an answer nobody will read — wasted capacity exactly when you're overloaded.
 
-**In this project.** Go's `context.Context` carries deadlines and cancellation. Every outgoing call (HTTP, SQL) in `payments` should take the request's context.
+**In this project.** Go's `context.Context` carries deadlines and cancellation. Outgoing calls made **on behalf of the client** (the call to the gateway) take the request's context.
+
+**The exception: writes that must happen anyway.** If the client disconnects, its context is cancelled. Recording "this top-up is now `UNKNOWN`" or writing the ledger entries must not be aborted because the client left — otherwise the system loses track of money. Those use a context detached from the request (`context.WithoutCancel`) with their own timeout.
 
 ## Retries
 
@@ -39,13 +41,13 @@ In a single program, a function call either returns or throws. Across a network,
 
 **Why it matters.** Retries turn short glitches into invisible non-events. Done badly, they turn a small problem into an outage (next section).
 
-**In this project.** payments → gateway and gateway → Stripe. Experiment E2.
+**In this project.** Retries happen in one place only: payments, when calling the gateway. The gateway doesn't retry its call to Stripe (see next section for why). Experiment E2.
 
 ## Retry storms
 
 **In plain words.** A dependency slows down. Every caller retries 3 times. Now it receives 4× the traffic exactly when it can handle less. It gets slower, more calls fail, more retries… It never recovers.
 
-With several layers each retrying 3×, the bottom layer can see 3 × 3 × 3 = 27× the load.
+With several layers each retrying 3 times (so 4 attempts each), the bottom layer can see 4 × 4 × 4 = 64× the load.
 
 **Fixes.**
 - **Retry budget:** retries may add at most, say, 10 % extra traffic. Beyond that, fail.
@@ -66,7 +68,7 @@ stateDiagram-v2
     HalfOpen --> Open: test calls fail
 ```
 
-**Café.** After the supplier fails to answer five calls in a row, you stop calling for 10 minutes and put up a sign: "no oat milk today". Customers get an answer immediately instead of waiting at the counter.
+**Café.** When most of your recent calls to the supplier went unanswered, you stop calling for 10 minutes and put up a sign: "no oat milk today". Customers get an answer immediately instead of waiting at the counter.
 
 **Why it matters.** It protects **you** (workers aren't stuck waiting for a dead dependency) and **them** (they get room to recover). Failing fast is a feature.
 

@@ -22,7 +22,7 @@ How fast is the system, how much can it handle, and what limits it.
 
 **Why it matters.**
 - The average hides the slow tail, and the tail is where the problems live (a lock, a GC pause, a retry, a slow dependency).
-- A page that makes 100 backend calls hits the p99 of those calls on almost every page load. At scale, the "rare" case is everybody's case.
+- A page that makes 100 backend calls hits at least one p99-slow call on about two out of three page loads (1 − 0.99¹⁰⁰ ≈ 63 %). At scale, the "rare" case is everybody's case.
 - Never average percentiles from different servers; you need the histogram.
 
 **In this project.** NF3 sets a p99 target for transfers. We'll measure with latency **histograms** (Prometheus) and see how p99 moves under load and failure.
@@ -45,7 +45,9 @@ How fast is the system, how much can it handle, and what limits it.
 
 > **requests in flight = throughput × latency**    (L = λ · W)
 
-It is always true for any stable system, whatever it is. Rearranged, it gives a ceiling: **max throughput = concurrency / latency**.
+It is always true for any stable system, whatever it is. Here *latency* is the total time a request spends in the system, **waiting included**.
+
+Rearranged, it gives a ceiling: **max throughput = concurrency / service time**, where *service time* is how long a worker is busy with one request (no queueing). That's the number that limits a pool: the queue in front of it doesn't make the workers any faster.
 
 **Café.** 10 baristas, each coffee takes 30 seconds. At most 10 coffees are in progress at once, so you serve at most 10 / 30 s = **20 coffees per minute**. Hiring faster baristas (lower latency) or more baristas (more concurrency) are the only two ways to raise it.
 
