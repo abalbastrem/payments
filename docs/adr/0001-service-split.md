@@ -35,7 +35,7 @@ Chosen option: **1**.
 - Good: one source of truth for money; transfers never leave the Go service and its database.
 - Good: the gateway is a slow, limited dependency (PHP-FPM worker pool + Stripe latency) — a realistic bottleneck for Go to handle with timeouts, retries, breakers and backpressure.
 - Good: Stripe secrets are confined to one service.
-- Bad: every top-up crosses two network hops, so it can end in an unknown state; we must model and reconcile it (see [engineering.md §2](../engineering.md#2-what-is-the-lifecycle-of-a-top-up)).
+- Bad: every top-up crosses two network hops, so it can end in an unknown state; we must model and reconcile it (see [design.md §2](../design.md#2-what-is-the-lifecycle-of-a-top-up)).
 
 ## Pros and Cons of the Options
 

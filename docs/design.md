@@ -1,6 +1,6 @@
-# Engineering notes
+# Design doc
 
-How the systems-engineering concerns apply **to this project**. For what each concept means, follow the links to [docs/learning/](learning/README.md).
+The **how** behind the [PRD](PRD.md)'s **what**: how the system meets each requirement, and how the systems-engineering concerns apply **to this project**. For what each concept means, follow the links to [docs/learning/](learning/README.md).
 
 Each section is a question with the current answer. Nothing here is decided until a Story takes it: options are marked **candidate**, and expectations are marked *hypothesis* until the experiment in the [experiment log](#experiment-log) is run.
 

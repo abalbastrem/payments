@@ -42,7 +42,7 @@ sequenceDiagram
 
 **Café.** Every order slip has a number. If the same number comes in twice, the barista points at the coffee already made.
 
-**In this project.** Keys on every hop, including the `Idempotency-Key` header Stripe supports natively. See [engineering.md §3](../engineering.md#3-how-do-we-avoid-moving-money-twice-f4). Experiments E3 and E9.
+**In this project.** Keys on every hop, including the `Idempotency-Key` header Stripe supports natively. See [design.md §3](../design.md#3-how-do-we-avoid-moving-money-twice-f4). Experiments E3 and E9.
 
 **Interview question.** *"How do you make sure a client retry doesn't charge the customer twice?"*
 
@@ -65,7 +65,7 @@ Reordering doesn't help: whichever write goes first, a crash after it leaves the
 
 **Café.** You note in the book "ordered milk", then the phone dies before you call. Or you call first, then forget to write it down. Either way, the book and reality disagree.
 
-**In this project.** Saving a top-up and calling the gateway is a dual write. See [engineering.md §4](../engineering.md#4-what-if-writing-to-the-db-and-calling-the-gateway-cant-be-atomic).
+**In this project.** Saving a top-up and calling the gateway is a dual write. See [design.md §4](../design.md#4-what-if-writing-to-the-db-and-calling-the-gateway-cant-be-atomic).
 
 ## Outbox pattern
 

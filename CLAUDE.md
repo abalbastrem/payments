@@ -4,7 +4,7 @@ A learning project: a wallet (top-ups by card through Stripe, transfers between 
 
 - What it is and how to run it: [README.md](README.md)
 - Product decisions: [docs/PRD.md](docs/PRD.md)
-- How engineering concerns apply here, and the experiments: [docs/engineering.md](docs/engineering.md)
+- Design doc (how the system meets the PRD), with the experiment log: [docs/design.md](docs/design.md)
 - Concepts explained from zero: [docs/learning/](docs/learning/README.md)
 
 ## Hand-written Go
@@ -34,7 +34,7 @@ When explaining, never assume systems jargon: define terms in plain words, with 
 | `tools/fake-stripe/` | Controllable Stripe double for load and chaos tests ([ADR 0002](docs/adr/0002-stripe-test-doubles.md)). |
 | `deploy/` | Docker Compose, Toxiproxy, Prometheus, Grafana. |
 | `loadtest/` | Load-test scripts. |
-| `docs/` | PRD, engineering notes, learning material, ADRs. |
+| `docs/` | PRD, design doc, learning material, ADRs. |
 
 None of these exist yet except `docs/`. `tools/fake-stripe/` and `loadtest/` are proposed as metaproject code (see TBD); until the user decides, treat them as undecided.
 

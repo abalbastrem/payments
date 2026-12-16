@@ -36,7 +36,7 @@ Real Stripe can't reach a laptop to deliver webhooks. In local development the S
 
 ### Consequences
 
-- Good: every row of the [experiment log](../engineering.md#experiment-log) can be reproduced with a script.
+- Good: every row of the [experiment log](../design.md#experiment-log) can be reproduced with a script.
 - Good: Toxiproxy lets us break hops that have nothing to do with Stripe (a slow database is one of the most instructive experiments).
 - Bad: the fake can drift from the real Stripe behaviour; the test-mode happy path is the check against that.
 - Bad: one more component to write and maintain.

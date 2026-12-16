@@ -56,7 +56,7 @@ TBD — once `deploy/` exists this will be `docker compose up`.
 | Document | Read it for |
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | What the product does, and its non-functional targets |
-| [docs/engineering.md](docs/engineering.md) | How each engineering concern is handled here, and the experiment log |
+| [docs/design.md](docs/design.md) | Design doc: how the system meets the PRD, and the experiment log |
 | [docs/learning/](docs/learning/README.md) | Systems-engineering concepts explained from zero |
 | [docs/adr/](docs/adr/) | Architecture decisions and the alternatives we rejected |
 | [CLAUDE.md](CLAUDE.md) | Rules for the AI assistant (notably: the Go code is hand-written) |
