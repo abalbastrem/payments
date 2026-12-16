@@ -4,6 +4,17 @@ How the systems-engineering concerns apply **to this project**. For what each co
 
 Each section is a question with the current answer. Nothing here is decided until a Story takes it: options are marked **candidate**, and expectations are marked *hypothesis* until the experiment in the [experiment log](#experiment-log) is run.
 
+## 0. Reference environment and checks
+
+How the PRD's requirements are measured and checked. Details the PRD leaves out on purpose.
+
+- **Reference environment** (NF2, NF3, NF5): a laptop running the whole system with Docker Compose. The exact machine (CPU, RAM) is recorded with the first measurement, and every result in the [experiment log](#experiment-log) states the machine it ran on.
+- **NF1 check:** after every load and chaos test, the sum of all ledger entries must be 0 (§1), and no top-up may have ledger entries without being `SUCCEEDED`.
+- **NF4:** beyond capacity, refuse fast (429/503) rather than time out (§7).
+- **NF5 baseline:** transfer p99 measured with Stripe healthy, then compared with Stripe slow or down.
+- **NF7:** RED metrics, histograms and tracing (§9).
+- **Authentication:** out of scope; a fake bearer token identifies the wallet holder.
+
 ## 1. How is money modelled?
 
 - **Double-entry ledger.** Every movement of money is recorded as at least two entries that sum to zero: a transfer of 10 € from A to B is `A −1000` and `B +1000` (cents). This makes "money created out of nothing" detectable: the global sum must always be 0 (NF1).

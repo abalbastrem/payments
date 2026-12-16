@@ -19,8 +19,8 @@ The product is deliberately small: its real purpose is to be a realistic stage f
 | F1 | A wallet holder can create a wallet and see its balance and its history of movements. |
 | F2 | A wallet holder can top up their wallet with a card, charged through Stripe. |
 | F3 | A wallet holder can transfer money to another wallet. A wallet balance can never go below zero. |
-| F4 | Repeating a request (for example, after a network error) never moves money twice. |
-| F5 | Every top-up ends in a definite outcome — confirmed or failed — even when Stripe does not answer in time. |
+| F4 | Repeating a request never moves money twice. |
+| F5 | Every top-up ends in a definite outcome: confirmed or failed. |
 
 ## Non-functional requirements
 
@@ -28,13 +28,13 @@ Targets are provisional: they will be adjusted once we measure. Terms are explai
 
 | ID | Requirement | Provisional target |
 |---|---|---|
-| NF1 | **Correctness of money.** The sum of all ledger entries is always zero; no money lost, duplicated or created. | Always; checked after every load and chaos test. |
-| NF2 | **Transfer throughput.** | ≥ 1,000 transfers/s sustained on a laptop. |
+| NF1 | **Correctness of money.** Money is never lost, created or duplicated. | Always. |
+| NF2 | **Transfer throughput.** | ≥ 1,000 transfers/s sustained, in the reference environment. |
 | NF3 | **Transfer latency.** | p99 < 100 ms at NF2 load. |
-| NF4 | **Top-up throughput.** Limited by the gateway and Stripe; the system must degrade gracefully beyond it, not collapse. | Measured, then fixed. Beyond capacity: fast rejection, not timeouts. |
-| NF5 | **Isolation from Stripe failures.** When Stripe is slow or down, transfers and balance reads keep working. | Transfer p99 unaffected by Stripe outage. |
+| NF4 | **Top-ups beyond capacity.** When top-up demand exceeds capacity, holders get a prompt refusal instead of a long wait. | Capacity measured, then fixed. |
+| NF5 | **Isolation from Stripe failures.** Transfers and balance reads keep working while Stripe is slow or down. | Transfer p99 within +10 % of its normal value. |
 | NF6 | **Resolution of uncertain top-ups.** | Every top-up reaches a final state within 1 hour. |
-| NF7 | **Observability.** Throughput, errors and latency percentiles per endpoint and per dependency are visible on a dashboard; a request can be traced across services. | — |
+| NF7 | **Observability.** An operator can see volume, errors and response times per operation, and follow a single request end to end. | — |
 
 ## Out of scope
 
@@ -42,5 +42,5 @@ Targets are provisional: they will be adjusted once we measure. Terms are explai
 - KYC / AML / fraud checks.
 - Refunds and chargebacks.
 - Withdrawals to a bank account.
-- Real authentication (a fake bearer token identifying the wallet holder is enough).
+- Real authentication.
 - A user interface.
