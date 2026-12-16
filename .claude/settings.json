@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/services/payments/**)",
+      "Write(/services/payments/**)",
+      "Edit(**/services/payments/**)",
+      "Write(**/services/payments/**)",
+      "Edit(/.claude/settings*.json)",
+      "Write(/.claude/settings*.json)"
+    ],
+    "ask": [
+      "Edit(/CLAUDE.md)",
+      "Write(/CLAUDE.md)"
+    ]
+  }
+}
