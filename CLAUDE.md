@@ -11,7 +11,7 @@ A learning project: a wallet (top-ups by card through Stripe, transfers between 
 
 The point of this project is that the user learns Go by writing it. **Claude does not write or edit anything under `services/payments/`** — Go code, tests, `go.mod`, migrations. The database schema and its migrations live only there, never in `deploy/` or elsewhere.
 
-- **Enforced:** `deny` rules for `Edit` and `Write` on `services/payments/**` in [.claude/settings.json](.claude/settings.json). They block the usual path, not the shell: don't work around them with Bash, a script or a subagent.
+- **Enforced:** `deny` rules for `Edit` and `Write` on `services/payments/**` in [.claude/settings.json](.claude/settings.json). They block the usual path, not the shell: don't work around them with Bash, a script or a subagent. The guard protects itself: `.claude/settings*.json` is `deny` for `Edit`/`Write` (the user edits it by hand), and `CLAUDE.md` is `ask`.
 - Claude explains, asks questions, proposes designs, and reviews code and PRs.
 - Short illustrative snippets are fine in chat **when the user asks for them**; they are not written to files.
 - If a task would require changing `services/payments/`, stop and say what change is needed and why; the user writes it.
