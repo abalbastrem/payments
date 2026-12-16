@@ -9,8 +9,12 @@ Each section is a question with the current answer. Nothing here is decided unti
 How the PRD's requirements are measured and checked. Details the PRD leaves out on purpose.
 
 - **Reference environment** (NF2, NF3, NF5): a laptop running the whole system with Docker Compose. The exact machine (CPU, RAM) is recorded with the first measurement, and every result in the [experiment log](#experiment-log) states the machine it ran on.
-- **NF1 check:** after every load and chaos test, the sum of all ledger entries must be 0 (§1), and no top-up may have ledger entries without being `SUCCEEDED`.
-- **NF4:** beyond capacity, refuse fast (429/503) rather than time out (§7).
+- **NF1 checks**, after every load and chaos test. "The sum of all entries is 0" is true by construction for double-entry writes, so it can't catch lost or duplicated money on its own. The checks that *can* fail:
+  - each wallet's balance (cached, if we cache it) equals the sum of its entries;
+  - every `SUCCEEDED` top-up has exactly one pair of entries, and no other top-up has any;
+  - the `stripe_clearing` account's total equals minus the sum of amounts Stripe (or the fake) reports as charged;
+  - for transfers: the sum of all wallet balances equals the total of `SUCCEEDED` top-ups (transfers only move money between wallets).
+- **NF4:** beyond capacity, refuse fast (429/503) rather than time out (§7). Target: a refusal arrives in under 1 s.
 - **NF5 baseline:** transfer p99 measured with Stripe healthy, then compared with Stripe slow or down.
 - **NF7:** RED metrics, histograms and tracing (§9).
 - **Authentication:** out of scope; a fake bearer token identifies the wallet holder.
@@ -57,12 +61,23 @@ stateDiagram-v2
 
 "I asked Stripe and it has no record" does **not** mean the charge failed: the original request may still be in flight and land a second later. Treating "not found" as `FAILED` and letting the user retry is a double charge.
 
-Safe ways (**candidate**, decide in the top-up Story):
+**Candidate** (decide in the top-up Story): **look first, then act.**
 
-1. **Replay the original call with the same idempotency key.** Stripe either performs it (if it never arrived) or returns the original result (if it did). Either way we get a definite answer and at most one charge.
-2. **Look up the PaymentIntent and, if it hasn't completed, cancel it**, then mark `FAILED` only once the cancel succeeds.
+1. **Look up the PaymentIntent** by its ID, or by the `topup_id` stored in its metadata (§3). If it exists, its status is the truth: succeeded → `SUCCEEDED`; failed or canceled → `FAILED`; still pending (e.g. `requires_action` for 3DS, or `processing`) → cancel it once the NF6 deadline is near, and mark `FAILED` only after the cancel succeeds.
+2. **Only if it doesn't exist**, replay the creation with the same idempotency key, or give up and mark `FAILED`.
 
-**Stripe keeps idempotency keys for about 24 hours.** Any replay must happen well within that window; NF6 (1 hour) does.
+Why not just replay first: Stripe stores the result of the first request for a key — **errors included** — and returns it again. Replaying a request that got a 500 returns the same 500, not the real state. A replay with different parameters is rejected, and after **about 24 hours** the key is forgotten and a replay becomes a brand-new request.
+
+## Open questions for the top-up Story
+
+Raised by the design review; to be decided when the Story arrives, not now.
+
+- **Webhook while still `PENDING`.** If `PENDING → PROCESSING` is written after the gateway call, a fast webhook finds the row still `PENDING`. Either write `PROCESSING` *before* the call, or accept webhook results from `PENDING` too.
+- **Reconciler vs. a live request.** The reconciler's *N* minutes must be longer than the full retry + deadline budget of a request, or it will act on a request that is still running.
+- **Who owns crash recovery:** the outbox worker (§4) or the reconciler? Under an outbox, `PENDING` means "still to send", and the reconciler must not fail it.
+- **Two writers, one top-up.** The response path and the webhook path can both try to mark the same top-up `SUCCEEDED`. The transition must be a conditional update (`UPDATE … WHERE state IN (…)`) in the same transaction as the ledger entries; whoever updates 0 rows does nothing. Deduplicating by event ID alone doesn't cover it: the response path has no event ID.
+- **No DB transaction across a network call.** Holding a Postgres connection while waiting for the gateway lets a Stripe slowdown starve the pool that transfers need (NF5). Possibly a separate connection pool for top-up work.
+- **How the holder learns the outcome** (F5): a status the holder can query, or something else. Product decision, pending.
 
 ## 3. How do we avoid moving money twice? (F4)
 
@@ -72,8 +87,8 @@ Idempotency on **every hop**, because every hop can be retried. → [learning/05
 |---|---|
 | Client → payments | Client sends `Idempotency-Key` header. payments stores key + request hash + response; a repeat returns the stored response. A `UNIQUE` constraint on the key is the real guarantee, not an `if exists` check (two concurrent requests both pass the check). |
 | payments → gateway | payments sends its own top-up ID as the idempotency key. |
-| gateway → Stripe | gateway forwards it as Stripe's `Idempotency-Key` header, so Stripe itself deduplicates. A concurrent request with a key Stripe is still processing gets a `409`, which is retryable. |
-| Stripe → gateway (webhooks) | Delivered *at least once*, possibly out of order. The gateway verifies the signature and forwards the event to payments. It answers Stripe `2xx` **only after payments has accepted the event**; otherwise Stripe redelivers. The gateway stores nothing. |
+| gateway → Stripe | A top-up is two Stripe calls: create the PaymentIntent, then confirm it. Each gets its own key derived from the top-up ID (`<topupID>:create`, `<topupID>:confirm`), sent as Stripe's `Idempotency-Key` header, so Stripe itself deduplicates. The top-up ID also goes in the PaymentIntent's metadata, so webhooks and reconciliation can map back to it. A concurrent request with a key Stripe is still processing gets a `409`, which is retryable. |
+| Stripe → gateway (webhooks) | Delivered *at least once*, possibly out of order. The gateway verifies the signature and forwards the event to payments. It answers Stripe `2xx` **only after payments has accepted the event**; otherwise Stripe redelivers — so payments must accept webhook events fast. The gateway stores nothing. |
 | gateway → payments (webhook events) | payments deduplicates by Stripe event ID (it owns Postgres) and applies only valid state transitions (§2). Re-sending the same event is harmless. |
 
 Open questions:
@@ -106,7 +121,7 @@ Options to compare with an experiment:
 
 - **Timeouts everywhere**, propagated with Go's `context` as a deadline: if the client gives us 2 s, the gateway call can't get 5 s.
 - **But not for the final writes.** If the client disconnects, its request context is cancelled; if the write that records `UNKNOWN`, or the ledger entries on `SUCCEEDED`, used that context, they would be aborted and the top-up left stuck. Those writes use a context detached from the request (`context.WithoutCancel`) with their own short timeout.
-- **Retries at one layer only: payments.** The gateway does not retry; it reports the error and payments decides. Only retryable errors (5xx, 429, 409 from a concurrent same key, connection errors), only with idempotency keys, with **exponential backoff + jitter**, and a **retry budget** so retries can't multiply load during an outage.
+- **Retries at one layer only: payments.** The gateway does not retry; it reports the error and payments decides. Only retryable errors, with **exponential backoff + jitter**, and a **retry budget** so retries can't multiply load during an outage. Which errors are retryable depends on Stripe's idempotency (§2): connection errors, 429 and 409 (concurrent same key) can be retried with the same key; a 5xx **can't** — Stripe replays the stored 500 for that key — so after a 5xx we look the PaymentIntent up instead of blindly retrying.
 - **Circuit breaker** around the gateway: when the failure rate over a window passes a threshold, fail fast for a while instead of piling up waiting requests. A top-up rejected by the open breaker was never sent, so it can safely go `PENDING → FAILED` — or stay `PENDING` for the outbox to retry later (open question, together with §4).
 - **Bulkheads** in Go: top-ups get their own limited pool of goroutines/connections, so a Stripe outage can't consume resources that transfers need (NF5).
 - **Bulkheads in PHP too:** outgoing Stripe calls and incoming webhooks must not share one PHP-FPM pool. When Stripe is slow, every worker is busy waiting on it, and the webhooks — the mechanism that resolves `UNKNOWN` — would starve exactly when we need them. Separate FPM pools (or a separate entry point) for webhooks.
@@ -115,7 +130,7 @@ Options to compare with an experiment:
 
 → [learning/01](learning/01-performance.md), [learning/03](learning/03-overload.md)
 
-- **Little's law** gives the gateway's ceiling: PHP-FPM with *W* workers, each busy for *S* seconds per call (the **service time**: mostly waiting for Stripe), serves at most *W / S* requests/s. With 10 workers and 300 ms: ≈ 33 top-ups/s. *Hypothesis.*
+- **Little's law** gives the gateway's ceiling: PHP-FPM with *C* workers (concurrency), each busy for *S* seconds per call (the **service time**: mostly waiting for Stripe), serves at most *C / S* requests/s. With 10 workers and 300 ms: ≈ 33 top-ups/s. *Hypothesis.*
 - Other pools to size and measure: Postgres connections (`database/sql` pool), Go HTTP client connections, goroutine worker pools.
 - **Beyond capacity** we choose, rather than suffer: bounded queue + **load shedding** (fast 429/503) instead of unbounded waiting, or async acceptance (202 + poll the status) for top-ups (NF4). **Candidate.**
 
@@ -153,3 +168,6 @@ Each "what happens if…" question gets a reproducible experiment. Fill in when 
 | E9 | Webhook delivered twice / out of order / before the response | fake-stripe | Applied once; invalid transitions ignored | — |
 | E10 | Service killed during load | `docker kill` | Stuck top-ups reconciled; no lost or duplicated money after restart (NF1) | — |
 | E11 | Stripe slow while webhooks arrive | fake-stripe latency + webhooks | Webhooks still processed (separate FPM pool) | — |
+| E12 | Webhook arrives before payments records the call | fake-stripe instant webhook | Result applied once, top-up not stuck | — |
+| E13 | Reconciler runs while the original request is still alive | fake-stripe slow + short reconcile interval | No double charge, one final state | — |
+| E14 | Response and webhook both report success at once | fake-stripe instant webhook | Exactly one pair of ledger entries (NF1) | — |

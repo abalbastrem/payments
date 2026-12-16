@@ -13,7 +13,7 @@ In a single program, a function call either returns or throws. Across a network,
 - **A timeout is not a failure.** It means *"I stopped waiting"*, not *"it didn't happen"*. The other side may have finished the work after you left. Treating a timeout as "failed, try again" is how people get charged twice.
 - Choose the value from measurements (a bit above the dependency's p99), not from a guess.
 
-**In this project.** If the call to Stripe times out, the card may or may not have been charged. The top-up goes to `UNKNOWN`, and we find the truth through a webhook or through reconciliation. Careful: "Stripe has no record of it" doesn't mean it failed — the original request may still arrive. Safe reconciliation replays the same call with the same idempotency key, so Stripe either does it once or returns what it already did. See [design.md §2](../design.md#2-what-is-the-lifecycle-of-a-top-up). Experiments E1 and E8.
+**In this project.** If the call to Stripe times out, the card may or may not have been charged. The top-up goes to `UNKNOWN`, and we find the truth through a webhook or through reconciliation. Careful: "Stripe has no record of it" doesn't mean it failed — the original request may still arrive. A safe reconciliation (a candidate, to be decided) first **looks up** the payment at Stripe and only then acts: if it exists, its status is the truth; only if it doesn't, the call is replayed or given up. See [design.md §2](../design.md#2-what-is-the-lifecycle-of-a-top-up). Experiments E1 and E8.
 
 **Interview question.** *"A payment request to the provider timed out. What do you do?"*
 
@@ -33,7 +33,7 @@ In a single program, a function call either returns or throws. Across a network,
 
 **In plain words.** Trying again after a failure. Three rules:
 
-1. **Only retry what may succeed next time:** network errors, 5xx, 429. Never "card declined" or "invalid request".
+1. **Only retry what may succeed next time:** network errors, 5xx, 429. Never "card declined" or "invalid request". Beware of idempotency keys here: some providers (Stripe among them) store the *first* answer for a key, errors included, so retrying a 500 with the same key just returns the same 500.
 2. **Only retry idempotent operations**, or make them idempotent first (see [05](05-distributed-systems.md#idempotency)).
 3. **Wait between attempts, and wait longer each time** (exponential **backoff**: 100 ms, 200 ms, 400 ms…), **plus randomness** (**jitter**).
 

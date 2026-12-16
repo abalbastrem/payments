@@ -9,13 +9,13 @@ A learning project: a wallet (top-ups by card through Stripe, transfers between 
 
 ## Hand-written Go
 
-The point of this project is that the user learns Go by writing it. **Claude does not write or edit anything under `services/payments/`** — Go code, tests, `go.mod`, migrations.
+The point of this project is that the user learns Go by writing it. **Claude does not write or edit anything under `services/payments/`** — Go code, tests, `go.mod`, migrations. The database schema and its migrations live only there, never in `deploy/` or elsewhere.
 
 - **Enforced:** `deny` rules for `Edit` and `Write` on `services/payments/**` in [.claude/settings.json](.claude/settings.json). They block the usual path, not the shell: don't work around them with Bash, a script or a subagent.
 - Claude explains, asks questions, proposes designs, and reviews code and PRs.
 - Short illustrative snippets are fine in chat **when the user asks for them**; they are not written to files.
 - If a task would require changing `services/payments/`, stop and say what change is needed and why; the user writes it.
-- Claude may write infrastructure and tooling: Docker Compose, Toxiproxy config, load-test scripts, the fake Stripe in `tools/fake-stripe/` (even if it's written in Go), and — when we get there — the PHP gateway.
+- Claude may write infrastructure and tooling: Docker Compose, Toxiproxy config, and — when we get there — the PHP gateway. Who writes `tools/fake-stripe/` and `loadtest/` depends on the user's pending decision on the metaproject list (see TBD); until then, Claude doesn't write them.
 
 When explaining, never assume systems jargon: define terms in plain words, with an analogy, and link to the relevant chapter in `docs/learning/`.
 

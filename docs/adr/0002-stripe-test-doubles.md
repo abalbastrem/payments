@@ -18,7 +18,7 @@ We need to test how the system behaves when Stripe is slow, fails, rate-limits u
 
 ## Considered Options
 
-1. **Own fake Stripe + Toxiproxy on every hop + Stripe test mode for the happy path.**
+1. **Own fake Stripe + Toxiproxy on the synchronous hops + Stripe test mode for the happy path.**
 2. **Stripe test mode only.**
 3. **stripe-mock + Toxiproxy.**
 
@@ -33,6 +33,8 @@ Chosen option: **1**. The three tools work at different levels and complement ea
 | Stripe test mode | Real API | happy path and real webhooks |
 
 Real Stripe can't reach a laptop to deliver webhooks. In local development the Stripe CLI (`stripe listen --forward-to …`) receives them and forwards them to the gateway; it signs them with its own secret, which the gateway must use in that mode.
+
+Toxiproxy forwards raw TCP, and `api.stripe.com` is HTTPS: pointing the gateway at a local proxy port breaks certificate verification. So the proxy in front of real Stripe needs a DNS alias that keeps the name `api.stripe.com` (so the certificate still matches), or that hop goes without Toxiproxy — it only carries the happy path. The fake Stripe speaks plain HTTP, so its proxy has no such problem.
 
 ### Consequences
 

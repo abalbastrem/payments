@@ -47,7 +47,7 @@ How fast is the system, how much can it handle, and what limits it.
 
 It is always true for any stable system, whatever it is. Here *latency* is the total time a request spends in the system, **waiting included**.
 
-Rearranged, it gives a ceiling: **max throughput = concurrency / service time**, where *service time* is how long a worker is busy with one request (no queueing). That's the number that limits a pool: the queue in front of it doesn't make the workers any faster.
+Rearranged, it gives a ceiling: **max throughput = C / S** — concurrency (*C*, how many workers) divided by service time (*S*), where *service time* is how long a worker is busy with one request (no queueing). That's the number that limits a pool: the queue in front of it doesn't make the workers any faster.
 
 **Café.** 10 baristas, each coffee takes 30 seconds. At most 10 coffees are in progress at once, so you serve at most 10 / 30 s = **20 coffees per minute**. Hiring faster baristas (lower latency) or more baristas (more concurrency) are the only two ways to raise it.
 

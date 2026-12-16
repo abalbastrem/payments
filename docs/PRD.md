@@ -24,17 +24,17 @@ The product is deliberately small: its real purpose is to be a realistic stage f
 
 ## Non-functional requirements
 
-Targets are provisional: they will be adjusted once we measure. Terms are explained in [docs/learning/](learning/README.md).
+Targets are provisional: they will be adjusted once we measure. They are measured on the project's reference setup, described in the [design doc](design.md). Terms are explained in [docs/learning/](learning/README.md).
 
 | ID | Requirement | Provisional target |
 |---|---|---|
 | NF1 | **Correctness of money.** Money is never lost, created or duplicated. | Always. |
-| NF2 | **Transfer throughput.** | ≥ 1,000 transfers/s sustained, in the reference environment. |
+| NF2 | **Transfer throughput.** | ≥ 1,000 transfers/s sustained. |
 | NF3 | **Transfer latency.** | p99 < 100 ms at NF2 load. |
-| NF4 | **Top-ups beyond capacity.** When top-up demand exceeds capacity, holders get a prompt refusal instead of a long wait. | Capacity measured, then fixed. |
+| NF4 | **Top-ups beyond capacity.** When top-up demand exceeds capacity, holders get a prompt refusal instead of a long wait. | Refusal in under 1 s. |
 | NF5 | **Isolation from Stripe failures.** Transfers and balance reads keep working while Stripe is slow or down. | Transfer p99 within +10 % of its normal value. |
 | NF6 | **Resolution of uncertain top-ups.** | Every top-up reaches a final state within 1 hour. |
-| NF7 | **Observability.** An operator can see volume, errors and response times per operation, and follow a single request end to end. | — |
+| NF7 | **Observability.** An operator can see volume, errors and response times per operation, and find out what happened to any given request. | — |
 
 ## Out of scope
 
